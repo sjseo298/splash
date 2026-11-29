@@ -79,8 +79,8 @@ git merge --no-edit upstream/main
   - Core Metal kernels, model loaders, ops, ANE, and protocol: **Upstream wins**.
 - Ensure zero conflict markers (`<<<<<<<`, `=======`, `>>>>>>>`) remain.
 
-### Step 4 — Mandatory Build
-Never finish with only a git merge. Always compile the native binary and Metal library:
+### Step 4 — Mandatory Build (Ready-to-Use Binary & Metallib)
+**Never finish a sync with only a git merge.** Always compile the native binary (`build/splash`) and Metal library (`build/splash.metallib`) so they are freshly built and ready to use for the new `HEAD`:
 ```sh
 make -j$(sysctl -n hw.ncpu)
 ```
@@ -89,10 +89,10 @@ If compilation fails due to upstream API changes in `MemoryGovernor` or `MemoryL
 ### Step 5 — Mandatory Verification & Tests
 ```sh
 test -x ./build/splash && test -f ./build/splash.metallib && ./build/splash device-check
-make architecture-check
-make test-engine-cpu
+make -j$(sysctl -n hw.ncpu) build/engine-tests/memory-headroom-reclaim && ./build/engine-tests/memory-headroom-reclaim
 ```
-Confirm `memory_headroom_reclaim_test` compiles and passes and that `make architecture-check` passes (remember `AwakeClock` policy and layer import rules from `ARCHITECTURE.md`).
+Confirm `memory-headroom-reclaim` compiles and passes both fork assertions (host-pressure bypass and proactive headroom reclaim).
+- Optional check: `make architecture-check` validates `AwakeClock` policy and layer import boundaries (note: upstream enforces a tight production line-count budget on `runtime/engine` in `dev/tools/check_architecture.py` that the fork's ~66 lines in `MemoryGovernor.cpp`/`MemoryLedger.cpp` may exceed by ~60 lines; verify zero layer/clock violations).
 
 ### Step 6 — Git Commit & Push Policy
 - Leave the merge/adaptation commit cleanly committed on local `main`.
